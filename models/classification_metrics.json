@@ -1,0 +1,140 @@
+{
+  "task": "Binary Classification: Long Wait (>= 45 mins) vs Standard Wait",
+  "train_size": 8000,
+  "test_size": 2000,
+  "accuracy_percent": 95,
+  "precision": 0.9375,
+  "recall_sensitivity": 1,
+  "specificity": 0.7996,
+  "f1_score": 0.9677,
+  "roc_auc": 0.9958,
+  "confusion_matrix": {
+    "tp": 1501,
+    "fp": 100,
+    "tn": 399,
+    "fn": 0
+  },
+  "roc_curve": [
+    {
+      "threshold": 1,
+      "fpr": 0,
+      "tpr": 0,
+      "random": 0
+    },
+    {
+      "threshold": 0.95,
+      "fpr": 0,
+      "tpr": 0.541,
+      "random": 0
+    },
+    {
+      "threshold": 0.9,
+      "fpr": 0,
+      "tpr": 0.6676,
+      "random": 0
+    },
+    {
+      "threshold": 0.85,
+      "fpr": 0,
+      "tpr": 0.7302,
+      "random": 0
+    },
+    {
+      "threshold": 0.8,
+      "fpr": 0,
+      "tpr": 0.7955,
+      "random": 0
+    },
+    {
+      "threshold": 0.75,
+      "fpr": 0,
+      "tpr": 0.8268,
+      "random": 0
+    },
+    {
+      "threshold": 0.7,
+      "fpr": 0.004,
+      "tpr": 0.9021,
+      "random": 0.004
+    },
+    {
+      "threshold": 0.65,
+      "fpr": 0.014,
+      "tpr": 0.9207,
+      "random": 0.014
+    },
+    {
+      "threshold": 0.6,
+      "fpr": 0.0281,
+      "tpr": 0.9414,
+      "random": 0.0281
+    },
+    {
+      "threshold": 0.55,
+      "fpr": 0.0822,
+      "tpr": 0.9973,
+      "random": 0.0822
+    },
+    {
+      "threshold": 0.5,
+      "fpr": 0.2004,
+      "tpr": 1,
+      "random": 0.2004
+    },
+    {
+      "threshold": 0.45,
+      "fpr": 0.2325,
+      "tpr": 1,
+      "random": 0.2325
+    },
+    {
+      "threshold": 0.4,
+      "fpr": 0.3387,
+      "tpr": 1,
+      "random": 0.3387
+    },
+    {
+      "threshold": 0.35,
+      "fpr": 0.5932,
+      "tpr": 1,
+      "random": 0.5932
+    },
+    {
+      "threshold": 0.3,
+      "fpr": 0.6293,
+      "tpr": 1,
+      "random": 0.6293
+    },
+    {
+      "threshold": 0.25,
+      "fpr": 0.7194,
+      "tpr": 1,
+      "random": 0.7194
+    },
+    {
+      "threshold": 0.2,
+      "fpr": 0.9739,
+      "tpr": 1,
+      "random": 0.9739
+    },
+    {
+      "threshold": 0.15,
+      "fpr": 1,
+      "tpr": 1,
+      "random": 1
+    },
+    {
+      "threshold": 0.1,
+      "fpr": 1,
+      "tpr": 1,
+      "random": 1
+    },
+    {
+      "threshold": 0.05,
+      "fpr": 1,
+      "tpr": 1,
+      "random": 1
+    }
+  ],
+  "evaluated_at": "2026-12-10T17:07:28.134Z"
+}

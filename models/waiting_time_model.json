@@ -1,0 +1,13 @@
+{
+  "model_version": "1.0",
+  "algorithm": "Multiple Linear Regression (Trained on 10,000 synthetic records)",
+  "trained_at": "2026-12-10T15:50:54.760Z",
+  "weights": {
+    "intercept": -0.0264,
+    "patients_ahead": 15.5333,
+    "average_consultation_duration": 1.3751,
+    "department_workload": -0.3608,
+    "previous_consultation_delay": 0.4481,
+    "emergency_priority": -10.0025
+  }
+}

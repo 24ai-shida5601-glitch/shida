@@ -1,26 +1,105 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --primary: #244C3B;
+  --secondary: #38845D;
+  --accent: #A8C5A5;
+  --background: #F5F5EC;
+  --card: #FFFFFF;
+  --light-green: #E8F0E8;
+  --text: #24352C;
+  --text-secondary: #667B6C;
+  --border: #DCE5DC;
+  --success: #21865B;
+  --warning: #D99B26;
+  --error: #D9534F;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--background);
+  color: var(--text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Map any legacy dark-navy card/input classes to Sage Green + Cream + White */
+.bg-\[\#16243A\],
+.bg-\[\#14271F\],
+.bg-\[\#1B3540\],
+.bg-white {
+  background-color: var(--card) !important;
+  color: var(--text);
+}
+
+.bg-\[\#0F172A\],
+.bg-\[\#0B1220\],
+.bg-\[\#1E293B\],
+.bg-\[\#F7FAFA\],
+.bg-\[\#F6F9FC\] {
+  background-color: var(--light-green) !important;
+  color: var(--text);
+}
+
+.text-white {
+  color: var(--text) !important;
+}
+
+aside .text-white,
+button.bg-\[\#06B6D4\],
+button.bg-\[\#38845D\],
+a.bg-\[\#38845D\] {
+  color: #FFFFFF !important;
+}
+
+.text-\[\#94A3B8\],
+.text-\[\#CBD5E1\],
+.text-slate-600,
+.text-slate-500 {
+  color: var(--text-secondary) !important;
+}
+
+.text-\[\#22D3EE\],
+.text-\[\#087F8C\],
+.text-\[\#67E8F9\] {
+  color: var(--secondary) !important;
+}
+
+.bg-\[\#06B6D4\],
+.bg-\[\#087F8C\] {
+  background-color: var(--secondary) !important;
+  color: #FFFFFF !important;
+}
+
+.bg-\[\#164E63\] {
+  background-color: var(--light-green) !important;
+  color: var(--primary) !important;
+}
+
+.border-\[\#26364C\],
+.border-teal-100,
+.border-slate-200,
+.border-slate-100 {
+  border-color: var(--border) !important;
+}
+
+input,
+select,
+textarea {
+  background-color: #FFFFFF !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-secondary) !important;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+
+.high-contrast {
+  filter: contrast(1.15);
 }
