@@ -4,17 +4,56 @@ import { useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { patientNav } from "@/components/layout/role-nav";
-import { Activity, AlertTriangle, Loader2 } from "lucide-react";
+import { MarkdownMessage } from "@/components/ai/MarkdownMessage";
+import { Activity, AlertTriangle, Loader2, ExternalLink } from "lucide-react";
+
+interface InteractiveQuestion {
+  id: string;
+  question: string;
+  options: string[];
+}
 
 interface TriageResult {
-  urgency: "ROUTINE" | "URGENT" | "EMERGENCY";
+  urgency: "ROUTINE" | "SOON" | "URGENT" | "EMERGENCY";
   suggestedDepartment: string;
   summary: string;
-  followUpQuestions: string[];
+  interactiveQuestions?: InteractiveQuestion[];
+  possibleConditions?: {
+    name: string;
+    summary: string;
+    precautions?: string;
+    sourceName: string;
+    sourceUrl: string;
+  }[];
+  recommendedBooking?: {
+    departmentId: string;
+    departmentName: string;
+    doctorId: string;
+    doctorName: string;
+    qualification: string;
+    consultationFee: number;
+    date: string;
+    availableSlots: string[];
+  } | null;
   warningSigns: string;
   nextSteps: string;
   disclaimer: string;
 }
+
+const SYMPTOM_CHIPS = [
+  "Fever",
+  "Headache",
+  "Cough",
+  "Cold",
+  "Stomach pain",
+  "Dizziness",
+  "Vomiting",
+  "Fatigue",
+  "Joint pain",
+  "Skin irritation",
+  "Chest discomfort",
+  "Breathing difficulty",
+];
 
 export default function SymptomTriagePage() {
   const [symptoms, setSymptoms] = useState("");
@@ -22,10 +61,19 @@ export default function SymptomTriagePage() {
   const [severity, setSeverity] = useState<"Mild" | "Moderate" | "Severe">("Mild");
   const [ageGroup, setAgeGroup] = useState("Adult (18–60)");
   const [additionalInfo, setAdditionalInfo] = useState("");
-  const [followUpAnswers, setFollowUpAnswers] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [customFollowUp, setCustomFollowUp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<TriageResult | null>(null);
+
+  function addSymptomChip(chip: string) {
+    setSymptoms((prev) => {
+      const lower = prev.toLowerCase();
+      if (lower.includes(chip.toLowerCase())) return prev;
+      return prev.trim() ? `${prev.trim()}, ${chip}` : chip;
+    });
+  }
 
   async function runTriage(extraAnswers = "") {
     setError("");
@@ -60,46 +108,71 @@ export default function SymptomTriagePage() {
     }
   }
 
+  function handleRefine() {
+    const formatted = Object.entries(answers)
+      .map(([k, v]) => `${k}: ${v}`)
+      .concat(customFollowUp.trim() ? [customFollowUp.trim()] : [])
+      .join("; ");
+    if (formatted) runTriage(formatted);
+  }
+
   return (
     <DashboardShell roleLabel="Patient Portal" navItems={patientNav}>
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-center gap-3">
-          <Activity className="h-7 w-7 text-[#087F8C]" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F0E8] text-[#244C3B]">
+            <Activity className="h-6 w-6" />
+          </div>
           <div>
-            <h1 className="text-2xl font-bold text-[#18313D]">AI Symptom Triage</h1>
-            <p className="text-xs text-slate-500">Preliminary symptom assessment and department recommendation.</p>
+            <h1 className="text-2xl font-bold text-[#24352C]">AI Symptom Triage</h1>
+            <p className="text-xs text-[#667B6C]">Preliminary symptom assessment and department recommendation.</p>
           </div>
         </div>
 
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setAnswers({});
             runTriage("");
           }}
-          className="space-y-4 rounded-2xl border border-teal-100 bg-white p-6 shadow-sm"
+          className="space-y-4 rounded-2xl border border-[#DCE5DC] bg-white p-6 shadow-sm"
         >
           {error && <div className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">{error}</div>}
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#18313D]">Describe your symptoms</label>
+            <label className="mb-1.5 block text-xs font-semibold text-[#24352C]">
+              Quick Symptom Suggestions (click to add)
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {SYMPTOM_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => addSymptomChip(chip)}
+                  className="rounded-full border border-[#DCE5DC] bg-[#F5F5EC] px-3 py-1 text-xs font-medium text-[#24352C] hover:bg-[#E8F0E8]"
+                >
+                  + {chip}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#24352C]">Describe your symptoms</label>
             <textarea
               required
               rows={3}
               value={symptoms}
               onChange={(e) => setSymptoms(e.target.value)}
               placeholder="e.g., Fever and headache since yesterday..."
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-[#087F8C] focus:outline-none"
+              className="w-full rounded-xl border border-[#DCE5DC] bg-white p-3 text-sm text-[#24352C] focus:outline-none"
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#18313D]">Duration</label>
-              <select
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              >
+              <label className="mb-1 block text-xs font-semibold text-[#24352C]">Duration</label>
+              <select value={duration} onChange={(e) => setDuration(e.target.value)} className="w-full rounded-xl border border-[#DCE5DC] px-3 py-2 text-sm">
                 <option>Less than 24 hours</option>
                 <option>1–2 days</option>
                 <option>3–7 days</option>
@@ -107,27 +180,17 @@ export default function SymptomTriagePage() {
                 <option>More than one month</option>
               </select>
             </div>
-
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#18313D]">Severity</label>
-              <select
-                value={severity}
-                onChange={(e) => setSeverity(e.target.value as typeof severity)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              >
+              <label className="mb-1 block text-xs font-semibold text-[#24352C]">Severity</label>
+              <select value={severity} onChange={(e) => setSeverity(e.target.value as typeof severity)} className="w-full rounded-xl border border-[#DCE5DC] px-3 py-2 text-sm">
                 <option value="Mild">Mild</option>
                 <option value="Moderate">Moderate</option>
                 <option value="Severe">Severe</option>
               </select>
             </div>
-
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#18313D]">Age Group</label>
-              <select
-                value={ageGroup}
-                onChange={(e) => setAgeGroup(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              >
+              <label className="mb-1 block text-xs font-semibold text-[#24352C]">Age Group</label>
+              <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className="w-full rounded-xl border border-[#DCE5DC] px-3 py-2 text-sm">
                 <option>Child (0–12)</option>
                 <option>Adolescent (13–17)</option>
                 <option>Adult (18–60)</option>
@@ -137,22 +200,20 @@ export default function SymptomTriagePage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#18313D]">
-              Additional medical info (allergies, existing conditions — optional)
-            </label>
+            <label className="mb-1 block text-xs font-semibold text-[#24352C]">Additional medical info (optional)</label>
             <input
               type="text"
               value={additionalInfo}
               onChange={(e) => setAdditionalInfo(e.target.value)}
-              placeholder="e.g., Mild hypertension, taking Amlodipine"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              placeholder="e.g., Allergies or existing conditions"
+              className="w-full rounded-xl border border-[#DCE5DC] px-3 py-2 text-sm"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl bg-[#087F8C] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#066570] disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-[#38845D] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#244C3B] disabled:opacity-50"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Run Preliminary Triage
@@ -160,70 +221,132 @@ export default function SymptomTriagePage() {
         </form>
 
         {result && (
-          <div className="space-y-4 rounded-2xl border border-teal-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full bg-[#DDF4EF] px-3 py-1 text-xs font-bold text-[#087F8C]">
-                Recommended Department: {result.suggestedDepartment}
-              </span>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${
-                  result.urgency === "EMERGENCY"
-                    ? "bg-red-100 text-red-800"
-                    : result.urgency === "URGENT"
-                    ? "bg-amber-100 text-amber-800"
-                    : "bg-emerald-100 text-emerald-800"
-                }`}
-              >
-                Urgency: {result.urgency}
-              </span>
+          <div className="space-y-4">
+            {/* Summary & Urgency */}
+            <div className="space-y-4 rounded-2xl border border-[#DCE5DC] bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-full bg-[#E8F0E8] px-3 py-1 text-xs font-bold text-[#244C3B]">
+                  Recommended Department: {result.suggestedDepartment}
+                </span>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-bold ${
+                    result.urgency === "EMERGENCY"
+                      ? "bg-red-100 text-red-800"
+                      : result.urgency === "URGENT" || result.urgency === "SOON"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-emerald-100 text-emerald-800"
+                  }`}
+                >
+                  Urgency: {result.urgency}
+                </span>
+              </div>
+
+              <MarkdownMessage content={result.summary} />
+
+              <div className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
+                <strong>Warning Signs:</strong> {result.warningSigns}
+              </div>
+
+              <div className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{result.disclaimer}</span>
+              </div>
             </div>
 
-            <p className="text-sm text-[#18313D] whitespace-pre-wrap">{result.summary}</p>
-
-            {result.followUpQuestions.length > 0 && (
-              <div className="space-y-2 rounded-xl bg-[#F7FAFA] p-4">
-                <p className="text-xs font-bold text-[#18313D]">Helpful Follow-up Questions (Optional):</p>
-                <ul className="list-disc pl-5 text-xs text-slate-600 space-y-1">
-                  {result.followUpQuestions.map((q) => (
-                    <li key={q}>{q}</li>
+            {/* Interactive Follow-up Questionnaire */}
+            {result.interactiveQuestions && result.interactiveQuestions.length > 0 && (
+              <div className="space-y-4 rounded-2xl border border-[#DCE5DC] bg-white p-6 shadow-sm">
+                <div>
+                  <h2 className="text-base font-bold text-[#24352C]">Let&apos;s Understand Your Health Better</h2>
+                  <p className="text-xs text-[#667B6C]">Click your answers below to refine your preliminary assessment.</p>
+                </div>
+                <div className="space-y-3">
+                  {result.interactiveQuestions.map((q) => (
+                    <div key={q.id} className="rounded-xl bg-[#F5F5EC] p-3">
+                      <p className="text-xs font-semibold text-[#24352C]">{q.question}</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {q.options.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setAnswers((prev) => ({ ...prev, [q.question]: opt }))}
+                            className={`rounded-lg border px-3 py-1 text-xs font-medium ${
+                              answers[q.question] === opt
+                                ? "border-[#38845D] bg-[#38845D] text-white"
+                                : "border-[#DCE5DC] bg-white text-[#24352C]"
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
-                </ul>
-                <div className="flex gap-2 pt-2">
+                </div>
+                <div className="flex gap-2">
                   <input
                     type="text"
-                    value={followUpAnswers}
-                    onChange={(e) => setFollowUpAnswers(e.target.value)}
-                    placeholder="Add your answers to refine the assessment..."
-                    className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs"
+                    value={customFollowUp}
+                    onChange={(e) => setCustomFollowUp(e.target.value)}
+                    placeholder="Ask your own question or add details..."
+                    className="flex-1 rounded-xl border border-[#DCE5DC] px-3 py-2 text-xs"
                   />
                   <button
                     type="button"
-                    disabled={loading || !followUpAnswers.trim()}
-                    onClick={() => runTriage(followUpAnswers)}
-                    className="rounded-xl bg-[#087F8C] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                    disabled={loading}
+                    onClick={handleRefine}
+                    className="rounded-xl bg-[#38845D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#244C3B]"
                   >
-                    Refine
+                    Refine Assessment
                   </button>
                 </div>
               </div>
             )}
 
-            <div className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
-              <strong>Warning Signs:</strong> {result.warningSigns}
-            </div>
+            {/* Recommended Doctor & Live Slots */}
+            {result.recommendedBooking && result.urgency !== "EMERGENCY" && (
+              <div className="rounded-2xl border border-[#DCE5DC] bg-white p-6 shadow-sm space-y-3">
+                <h2 className="text-base font-bold text-[#24352C]">Recommended Doctor &amp; Available Slots</h2>
+                <p className="text-sm font-semibold text-[#38845D]">
+                  {result.recommendedBooking.doctorName} ({result.recommendedBooking.qualification}) — ₹{result.recommendedBooking.consultationFee}
+                </p>
+                <p className="text-xs text-[#667B6C]">
+                  {result.recommendedBooking.departmentName} • Next Date: {result.recommendedBooking.date}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {result.recommendedBooking.availableSlots.map((slot) => (
+                    <span key={slot} className="rounded-lg border border-[#DCE5DC] bg-[#E8F0E8] px-3 py-1 text-xs font-semibold text-[#244C3B]">
+                      {slot}
+                    </span>
+                  ))}
+                </div>
+                <Link
+                  href="/patient/book-appointment"
+                  className="inline-block rounded-xl bg-[#38845D] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#244C3B]"
+                >
+                  Proceed to Book Appointment
+                </Link>
+              </div>
+            )}
 
-            <div className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span>{result.disclaimer}</span>
-            </div>
-
-            {result.urgency !== "EMERGENCY" && (
-              <Link
-                href="/patient/book-appointment"
-                className="inline-block rounded-xl bg-[#087F8C] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#066570]"
-              >
-                Book {result.suggestedDepartment} Appointment
-              </Link>
+            {/* Medical References */}
+            {result.possibleConditions && result.possibleConditions.length > 0 && (
+              <div className="rounded-2xl border border-[#DCE5DC] bg-white p-6 shadow-sm space-y-2">
+                <h2 className="text-sm font-bold text-[#24352C]">Trusted Medical References</h2>
+                <div className="flex flex-wrap gap-2">
+                  {result.possibleConditions.map((c) => (
+                    <a
+                      key={c.sourceUrl}
+                      href={c.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DCE5DC] bg-[#F5F5EC] px-3 py-1 text-xs font-medium text-[#38845D] underline"
+                    >
+                      {c.name} — {c.sourceName} <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         )}

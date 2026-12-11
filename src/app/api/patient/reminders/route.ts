@@ -169,6 +169,16 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    if (action === "REFILL") {
+      const addQty = Math.max(1, Math.min(500, Number(body.refillAmount) || 30));
+      const newStock = (existing.remainingStock ?? 0) + addQty;
+      const newTotal = Math.max(existing.totalQuantity ?? 30, newStock);
+      await prisma.$executeRaw`UPDATE "MedicationReminder" SET "remainingStock" = ${newStock}, "totalQuantity" = ${newTotal} WHERE "id" = ${id}`;
+      return NextResponse.json({
+        reminder: { ...existing, remainingStock: newStock, totalQuantity: newTotal },
+      });
+    }
+
     if (action === "SNOOZE") {
       const mins = Number(snoozeMins) || 10;
       const updated = await prisma.medicationReminder.update({

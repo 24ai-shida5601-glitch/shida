@@ -131,9 +131,26 @@ export async function PATCH(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const { allergies, chronicConditions } = await req.json();
+    const { recordId, title, recordType, summary, recordedAt, allergies, chronicConditions } = await req.json();
     const patient = await prisma.patient.findUnique({ where: { userId: session.id } });
     if (!patient) return NextResponse.json({ error: "Patient profile not found." }, { status: 404 });
+
+    if (recordId) {
+      const existing = await prisma.medicalRecord.findUnique({ where: { id: recordId } });
+      if (!existing || existing.patientId !== patient.id) {
+        return NextResponse.json({ error: "Medical record not found." }, { status: 404 });
+      }
+      const updatedRecord = await prisma.medicalRecord.update({
+        where: { id: recordId },
+        data: {
+          ...(title ? { title: String(title).trim() } : {}),
+          ...(recordType ? { recordType } : {}),
+          ...(summary !== undefined ? { summary: String(summary).trim() } : {}),
+          ...(recordedAt ? { recordedAt: new Date(recordedAt) } : {}),
+        },
+      });
+      return NextResponse.json({ record: updatedRecord });
+    }
 
     const updated = await prisma.patient.update({
       where: { id: patient.id },
@@ -147,5 +164,27 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     console.error("Update allergies error:", err);
     return NextResponse.json({ error: "Failed to update medical profile." }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const recordId = req.nextUrl.searchParams.get("recordId");
+    if (!recordId) return NextResponse.json({ error: "Record ID is required." }, { status: 400 });
+
+    const patient = await prisma.patient.findUnique({ where: { userId: session.id } });
+    const existing = await prisma.medicalRecord.findUnique({ where: { id: recordId } });
+    if (!existing || !patient || existing.patientId !== patient.id) {
+      return NextResponse.json({ error: "Medical record not found." }, { status: 404 });
+    }
+
+    await prisma.medicalRecord.delete({ where: { id: recordId } });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error("Delete medical record error:", err);
+    return NextResponse.json({ error: "Failed to delete medical record." }, { status: 500 });
   }
 }

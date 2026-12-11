@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { patientNav } from "@/components/layout/role-nav";
 import { formatDate } from "@/lib/utils";
-import { FileText, Pill, AlertCircle, Plus, Search, Pencil, Loader2 } from "lucide-react";
+import { FileText, Pill, AlertCircle, Plus, Search, Pencil, Loader2, Upload, Sparkles, CheckCircle2, Send } from "lucide-react";
 
 interface MedicalData {
   allergies: string;
@@ -40,6 +40,24 @@ export default function MedicalHistoryPage() {
   const [pulse, setPulse] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // AI Report Analyzer state
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeError, setAnalyzeError] = useState("");
+  const [analyzedFile, setAnalyzedFile] = useState("");
+  const [analysis, setAnalysis] = useState<{
+    conditions: string[];
+    labResults: { testName: string; value: string; referenceRange: string; status: string; explanation: string }[];
+    medications: { name: string; dosage: string; frequency: string; instructions: string }[];
+    allergies: string[];
+    doctorName: string;
+    consultationDate: string;
+    summary: string;
+  } | null>(null);
+  const [reportQuestion, setReportQuestion] = useState("");
+  const [reportAnswer, setReportAnswer] = useState("");
+  const [askingReport, setAskingReport] = useState(false);
+  const [savedNotice, setSavedNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,6 +110,67 @@ export default function MedicalHistoryPage() {
     load();
   }
 
+  async function handleFileUpload(file: File | null) {
+    if (!file) return;
+    setAnalyzeError("");
+    setSavedNotice("");
+    setAnalysis(null);
+    setReportAnswer("");
+    setAnalyzing(true);
+    setAnalyzedFile(file.name);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/ai/analyze-report", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) {
+        setAnalyzeError(json.error || "Failed to analyze report.");
+        return;
+      }
+      setAnalysis(json.analysis);
+    } catch {
+      setAnalyzeError("Network error while analyzing report.");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  async function confirmAndSaveAnalysis() {
+    if (!analysis) return;
+    const diag = analysis.conditions[0] || `Uploaded Report (${analyzedFile})`;
+    const res = await fetch("/api/patient/medical-history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        diagnosis: diag,
+        doctorName: analysis.doctorName,
+        consultationDate: analysis.consultationDate,
+        notes: analysis.summary,
+      }),
+    });
+    if (res.ok) {
+      setSavedNotice("Verified report findings saved to your Medical History!");
+      load();
+    }
+  }
+
+  async function askAboutReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reportQuestion.trim() || !analysis || askingReport) return;
+    setAskingReport(true);
+    try {
+      const res = await fetch("/api/ai/analyze-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: reportQuestion.trim(), reportSummary: analysis }),
+      });
+      const json = await res.json();
+      setReportAnswer(json.answer || "Unable to answer.");
+    } finally {
+      setAskingReport(false);
+    }
+  }
+
   const q = search.trim().toLowerCase();
   const filteredHistories = (data?.histories || []).filter(
     (h) => !q || h.condition.toLowerCase().includes(q) || h.notes.toLowerCase().includes(q)
@@ -112,6 +191,95 @@ export default function MedicalHistoryPage() {
           >
             <Plus className="h-4 w-4" /> Add Medical Record
           </button>
+        </div>
+
+        {/* AI Medical Report Analyzer */}
+        <div className="rounded-2xl border border-[#DCE5DC] bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F0E8] text-[#244C3B]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-[#24352C]">AI Medical Report Analyzer</h2>
+              <p className="text-xs text-[#667B6C]">
+                Upload your medical reports (PDF, JPG, PNG) and let SmartCare organize and explain your health information.
+              </p>
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#DCE5DC] bg-[#F5F5EC] p-6 text-center hover:border-[#38845D]">
+            <Upload className="h-7 w-7 text-[#38845D]" />
+            <span className="mt-2 text-sm font-semibold text-[#24352C]">
+              {analyzing ? `Analyzing ${analyzedFile}...` : "Click to upload medical report (PDF, JPG, PNG)"}
+            </span>
+            <span className="mt-1 text-xs text-[#667B6C]">Max 10 MB • Lab reports, prescriptions, discharge summaries</span>
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              className="hidden"
+              onChange={(e) => handleFileUpload(e.target.files?.[0] || null)}
+            />
+          </label>
+
+          {analyzeError && <div className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">{analyzeError}</div>}
+          {savedNotice && (
+            <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="h-4 w-4" /> {savedNotice}
+            </div>
+          )}
+
+          {analysis && (
+            <div className="space-y-4 border-t border-[#DCE5DC] pt-4">
+              <div className="rounded-xl bg-[#E8F0E8] p-4 text-sm text-[#24352C]">
+                <p className="font-bold">AI Health Summary</p>
+                <p className="mt-1 text-xs leading-relaxed">{analysis.summary}</p>
+              </div>
+
+              {analysis.labResults?.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-bold text-[#24352C]">Extracted Laboratory Results</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {analysis.labResults.map((lab, i) => (
+                      <div key={i} className="rounded-xl border border-[#DCE5DC] p-3 text-xs">
+                        <div className="flex justify-between font-bold">
+                          <span>{lab.testName}</span>
+                          <span className="text-[#38845D]">{lab.value} ({lab.status})</span>
+                        </div>
+                        <p className="text-[#667B6C]">Ref: {lab.referenceRange || "N/A"} • {lab.explanation}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-[#667B6C]">
+                  AI-generated analysis is for informational purposes only and does not replace professional medical advice.
+                </span>
+                <button
+                  type="button"
+                  onClick={confirmAndSaveAnalysis}
+                  className="rounded-xl bg-[#38845D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#244C3B]"
+                >
+                  Confirm &amp; Save to Medical History
+                </button>
+              </div>
+
+              <form onSubmit={askAboutReport} className="flex gap-2 pt-2">
+                <input
+                  type="text"
+                  value={reportQuestion}
+                  onChange={(e) => setReportQuestion(e.target.value)}
+                  placeholder="Ask a question about this uploaded report..."
+                  className="flex-1 rounded-xl border border-[#DCE5DC] px-3 py-2 text-xs"
+                />
+                <button type="submit" disabled={askingReport} className="rounded-xl bg-[#38845D] px-3 py-2 text-xs font-semibold text-white">
+                  {askingReport ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </form>
+              {reportAnswer && <div className="rounded-xl bg-[#F5F5EC] p-3 text-xs text-[#24352C]">{reportAnswer}</div>}
+            </div>
+          )}
         </div>
 
         {/* Allergies & Conditions */}

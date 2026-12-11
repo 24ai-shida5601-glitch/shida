@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { patientNav } from "@/components/layout/role-nav";
+import { useApp } from "@/components/providers/AppProvider";
+import { t } from "@/lib/i18n";
 import { CalendarCheck, Clock, Bot, Pill, ArrowRight, Bell } from "lucide-react";
 import { DemoAppointment } from "@/lib/demo-store";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
@@ -17,6 +19,7 @@ const waitTrendData = [
 ];
 
 export default function PatientDashboardPage() {
+  const { language } = useApp();
   const [appointments, setAppointments] = useState<DemoAppointment[]>([]);
 
   useEffect(() => {
@@ -35,7 +38,7 @@ export default function PatientDashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-teal-100 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Upcoming Visits</span>
+              <span className="text-xs font-semibold text-slate-500">{t(language, "upcomingVisits")}</span>
               <CalendarCheck className="h-5 w-5 text-[#087F8C]" />
             </div>
             <p className="mt-2 text-2xl font-bold text-[#18313D]">{upcoming.length}</p>
@@ -44,7 +47,7 @@ export default function PatientDashboardPage() {
 
           <div className="rounded-2xl border border-teal-100 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Estimated Wait</span>
+              <span className="text-xs font-semibold text-slate-500">{t(language, "estimatedWait")}</span>
               <Clock className="h-5 w-5 text-[#087F8C]" />
             </div>
             <p className="mt-2 text-2xl font-bold text-[#18313D]">15 mins</p>
@@ -53,7 +56,7 @@ export default function PatientDashboardPage() {
 
           <div className="rounded-2xl border border-teal-100 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Active Medications</span>
+              <span className="text-xs font-semibold text-slate-500">{t(language, "activeMedications")}</span>
               <Pill className="h-5 w-5 text-[#087F8C]" />
             </div>
             <p className="mt-2 text-2xl font-bold text-[#18313D]">1 Due</p>
@@ -79,9 +82,9 @@ export default function PatientDashboardPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="rounded-2xl border border-teal-100 bg-white p-6 shadow-sm lg:col-span-2">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#18313D]">Upcoming Appointments</h2>
+              <h2 className="text-lg font-bold text-[#18313D]">{t(language, "upcomingAppointments")}</h2>
               <Link href="/patient/book-appointment" className="text-xs font-semibold text-[#087F8C] hover:underline">
-                + Book New
+                {t(language, "bookNew")}
               </Link>
             </div>
             <div className="space-y-3">
@@ -104,7 +107,7 @@ export default function PatientDashboardPage() {
           </div>
 
           <div className="rounded-2xl border border-teal-100 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-bold text-[#18313D]">Avg. Wait Time Trend</h2>
+            <h2 className="mb-4 text-lg font-bold text-[#18313D]">{t(language, "avgWaitTrend")}</h2>
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={waitTrendData}>

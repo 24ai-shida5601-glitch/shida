@@ -18,6 +18,7 @@ export async function GET() {
         name: user.name,
         email: user.email,
         phone: user.phone || "",
+        language: user.language || "en",
         avatarUrl: user.avatarUrl || "",
         bloodGroup: user.patient?.bloodGroup || "",
         emergencyContact: user.patient?.emergencyContact || "",
@@ -38,7 +39,15 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { name, phone, avatarUrl, bloodGroup, emergencyContact, address, dateOfBirth, gender } = body;
+    const { name, phone, avatarUrl, language, bloodGroup, emergencyContact, address, dateOfBirth, gender } = body;
+
+    if (language && (language === "en" || language === "kn" || language === "ml") && !name) {
+      await prisma.user.update({
+        where: { id: session.id },
+        data: { language },
+      });
+      return NextResponse.json({ success: true, language });
+    }
 
     if (!name || String(name).trim().length < 2) {
       return NextResponse.json({ error: "Full name must be at least 2 characters." }, { status: 400 });

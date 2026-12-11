@@ -56,6 +56,10 @@ export const translations: Record<Language, Record<string, string>> = {
     symptomsOptional: "6. Symptoms / Health Information (Optional)",
     confirmAppointment: "Confirm Appointment",
     processingAppointment: "Processing appointment...",
+    upcomingVisits: "Upcoming Visits",
+    activeMedications: "Active Medications",
+    bookNew: "+ Book New",
+    avgWaitTrend: "Avg. Wait Time Trend",
   },
   kn: {
     brand: "ಸ್ಮಾರ್ಟ್‌ಕೇರ್ (SmartCare)",
@@ -112,6 +116,10 @@ export const translations: Record<Language, Record<string, string>> = {
     symptomsOptional: "6. ಲಕ್ಷಣಗಳು / ಆರೋಗ್ಯ ಮಾಹಿತಿ (ಐಚ್ಛಿಕ)",
     confirmAppointment: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಖಚಿತಪಡಿಸಿ",
     processingAppointment: "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲಾಗುತ್ತಿದೆ...",
+    upcomingVisits: "ಮುಂಬರುವ ಭೇಟಿಗಳು",
+    activeMedications: "ಸಕ್ರಿಯ ಔಷಧಿಗಳು",
+    bookNew: "+ ಹೊಸದು ಬುಕ್ ಮಾಡಿ",
+    avgWaitTrend: "ಸರಾಸರಿ ಕಾಯುವ ಸಮಯ",
   },
   ml: {
     brand: "സ്മാർട്ട്കെയർ (SmartCare)",
@@ -168,6 +176,10 @@ export const translations: Record<Language, Record<string, string>> = {
     symptomsOptional: "6. ലക്ഷണങ്ങൾ / ആരോഗ്യ വിവരങ്ങൾ (ഓപ്ഷണൽ)",
     confirmAppointment: "അപ്പോയിന്റ്മെന്റ് സ്ഥിരീകരിക്കുക",
     processingAppointment: "അപ്പോയിന്റ്മെന്റ് പ്രോസസ്സ് ചെയ്യുന്നു...",
+    upcomingVisits: "വരാനിരിക്കുന്ന സന്ദർശനങ്ങൾ",
+    activeMedications: "സജീവ മരുന്നുകൾ",
+    bookNew: "+ പുതിയത് ബുക്ക് ചെയ്യുക",
+    avgWaitTrend: "ശരാശരി കാത്തിരിപ്പ് സമയം",
   },
 };
 

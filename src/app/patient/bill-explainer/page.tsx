@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { patientNav } from "@/components/layout/role-nav";
 import { MarkdownMessage } from "@/components/ai/MarkdownMessage";
-import { Receipt, Loader2, Printer } from "lucide-react";
+import { Receipt, Loader2, Printer, Upload, AlertTriangle } from "lucide-react";
 
 export default function BillExplainerPage() {
   const [consultationFee, setConsultationFee] = useState(800);
@@ -18,6 +18,40 @@ export default function BillExplainerPage() {
   const [explanation, setExplanation] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [auditFlags, setAuditFlags] = useState<{ description: string; reason: string; suggestedAction: string }[]>([]);
+
+  async function handleBillScan(file: File | null) {
+    if (!file) return;
+    setError("");
+    setScanning(true);
+    setAuditFlags([]);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/ai/bill-scan", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Unable to scan bill.");
+        return;
+      }
+      const ex = data.extracted;
+      if (ex) {
+        setConsultationFee(Number(ex.consultationFee || 0));
+        setDiagnosticFee(Number(ex.diagnosticFee || 0));
+        setLabFee(Number(ex.labFee || 0));
+        setMedicineFee(Number(ex.medicineFee || 0));
+        setOtherFee(Number(ex.otherFee || 0));
+        setGstPercent(Number(ex.gstPercent || 0));
+        setDiscountAmount(Number(ex.discountAmount || 0));
+        setAuditFlags(ex.auditFlags || []);
+      }
+    } catch {
+      setError("Network error while scanning bill.");
+    } finally {
+      setScanning(false);
+    }
+  }
 
   const subtotal = Math.max(0, consultationFee) + Math.max(0, diagnosticFee) + Math.max(0, labFee) + Math.max(0, medicineFee) + Math.max(0, otherFee);
   const gstAmount = Math.round((subtotal * Math.max(0, gstPercent)) / 100);
@@ -76,6 +110,29 @@ export default function BillExplainerPage() {
             <Printer className="h-4 w-4" /> Download Bill as PDF
           </button>
         </div>
+
+        {/* AI Bill Scanner Upload */}
+        <label className="flex cursor-pointer items-center justify-between rounded-2xl border-2 border-dashed border-[#DCE5DC] bg-white p-4 hover:border-[#38845D]">
+          <div className="flex items-center gap-3">
+            <Upload className="h-5 w-5 text-[#38845D]" />
+            <div>
+              <p className="text-sm font-semibold text-[#24352C]">
+                {scanning ? "Scanning hospital bill with AI..." : "Upload Hospital Bill (PDF, JPG, PNG)"}
+              </p>
+              <p className="text-xs text-[#667B6C]">Auto-extracts charges and checks for billing discrepancies</p>
+            </div>
+          </div>
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => handleBillScan(e.target.files?.[0] || null)} />
+        </label>
+
+        {auditFlags.length > 0 && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 space-y-1.5">
+            <p className="font-bold flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 text-amber-600" /> Billing Audit Flags</p>
+            {auditFlags.map((f, i) => (
+              <p key={i}>• <strong>{f.description}:</strong> {f.reason} ({f.suggestedAction})</p>
+            ))}
+          </div>
+        )}
 
         {/* Live Total Banner */}
         <div className="grid gap-4 sm:grid-cols-4">

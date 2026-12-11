@@ -37,6 +37,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(lang);
     localStorage.setItem("smartcare_lang", lang);
     document.documentElement.lang = lang;
+    fetch("/api/patient/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language: lang }),
+    }).catch(() => {});
   };
 
   useEffect(() => {
@@ -52,6 +57,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider
       value={{ language, setLanguage, highContrast, setHighContrast, largeText, setLargeText }}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#244C3B] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       <div className={highContrast ? "bg-white text-black min-h-screen" : "bg-[#F5F5EC] text-[#24352C] min-h-screen"}>
         {children}
       </div>

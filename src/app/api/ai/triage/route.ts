@@ -119,12 +119,22 @@ Follow-up Answers: ${followUpAnswers || "None yet"}`;
 
     const ai = await generateAIResponse(systemPrompt, userPrompt);
 
-    const followUpQuestions = followUpAnswers
+    const interactiveQuestions = followUpAnswers
       ? []
+      : lower.includes("cough")
+      ? [
+          { id: "q1", question: "Do you also have a fever?", options: ["Yes", "No", "Not sure"] },
+          { id: "q2", question: "What type of cough do you have?", options: ["Dry cough", "Cough with mucus", "Not sure"] },
+          { id: "q3", question: "Are you experiencing any breathing difficulty?", options: ["No", "Sometimes", "Yes"] },
+        ]
+      : lower.includes("headache")
+      ? [
+          { id: "q1", question: "Where is the headache located?", options: ["One side", "Forehead", "All over", "Not sure"] },
+          { id: "q2", question: "Do you have fever, vomiting, or vision changes?", options: ["No", "Yes", "Not sure"] },
+        ]
       : [
-          "Have you measured your temperature or noticed any new associated symptoms (e.g., vomiting, dizziness, rash)?",
-          "Are the symptoms getting better, staying the same, or worsening?",
-          "Do you have any existing medical conditions or take regular medications?",
+          { id: "q1", question: "Are the symptoms getting better, staying the same, or worsening?", options: ["Getting better", "Staying the same", "Worsening", "Not sure"] },
+          { id: "q2", question: "Do you have any fever, dizziness, or vomiting?", options: ["No", "Yes", "Not sure"] },
         ];
 
     return NextResponse.json({
@@ -139,7 +149,8 @@ Follow-up Answers: ${followUpAnswers || "None yet"}`;
         sourceUrl: d.sourceUrl,
       })),
       recommendedBooking,
-      followUpQuestions,
+      interactiveQuestions,
+      followUpQuestions: interactiveQuestions.map((q) => q.question),
       warningSigns:
         "Seek immediate emergency care (call 108) if you develop difficulty breathing, chest pain, confusion, stiff neck, or persistent vomiting.",
       nextSteps: `Consider booking a ${urgency.toLowerCase()} evaluation with ${suggestedDepartment}.`,

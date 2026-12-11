@@ -35,7 +35,7 @@ export function DashboardShell({ roleLabel, userName, navItems, children }: Dash
     <div className="flex min-h-screen bg-[#F5F5EC] text-[#24352C]">
       {/* Forest-Green Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#38845D]/30 bg-[#244C3B] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-[#38845D]/30 bg-[#244C3B] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -68,6 +68,7 @@ export function DashboardShell({ roleLabel, userName, navItems, children }: Dash
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   active
@@ -76,7 +77,7 @@ export function DashboardShell({ roleLabel, userName, navItems, children }: Dash
                 }`}
               >
                 {item.icon}
-                <span>{t(language, item.label)}</span>
+                <span className="leading-snug">{t(language, item.label)}</span>
               </Link>
             );
           })}
@@ -131,24 +132,28 @@ export function DashboardShell({ roleLabel, userName, navItems, children }: Dash
             <button
               type="button"
               onClick={() => setHighContrast(!highContrast)}
+              aria-label={t(language, "highContrast")}
+              aria-pressed={highContrast}
               title={t(language, "highContrast")}
               className={`rounded-lg border p-1.5 ${highContrast ? "border-[#087F8C] bg-[#087F8C] text-white" : "border-slate-200 text-slate-600"}`}
             >
-              <Eye className="h-4 w-4" />
+              <Eye className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => setLargeText(!largeText)}
+              aria-label={t(language, "textSize")}
+              aria-pressed={largeText}
               title={t(language, "textSize")}
               className={`rounded-lg border p-1.5 ${largeText ? "border-[#087F8C] bg-[#087F8C] text-white" : "border-slate-200 text-slate-600"}`}
             >
-              <Type className="h-4 w-4" />
+              <Type className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );
