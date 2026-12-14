@@ -205,7 +205,7 @@ export default function SymptomTriagePage() {
               type="text"
               value={additionalInfo}
               onChange={(e) => setAdditionalInfo(e.target.value)}
-              placeholder="e.g., Allergies or existing conditions"
+              placeholder="e.g., Existing medical conditions or current medications (optional)"
               className="w-full rounded-xl border border-[#DCE5DC] px-3 py-2 text-sm"
             />
           </div>
