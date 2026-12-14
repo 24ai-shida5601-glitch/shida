@@ -1,6 +1,12 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { DEMO_DOCTORS } from "./demo-store";
-import { getLiveHospitalContext, MedicalSource, retrieveMedicalKnowledge } from "./medical-rag";
+import {
+  detectEmergencyRedFlags,
+  getLiveHospitalContext,
+  MedicalSource,
+  recommendDepartment,
+  retrieveMedicalKnowledge,
+} from "./medical-rag";
 import { prisma } from "./prisma";
 import { getDynamicSlotsForDoctor } from "@/services/appointment.service";
 
@@ -88,11 +94,11 @@ export async function generateAssistantReply(
   language = "en",
   timezone = "Asia/Kolkata"
 ): Promise<AssistantResult> {
-  const isEmergency = detectEmergency(message);
-  if (isEmergency) {
+  const emergencyCheck = detectEmergencyRedFlags(message);
+  if (emergencyCheck.isEmergency || detectEmergency(message)) {
     return {
       reply:
-        "🚨 **EMERGENCY WARNING**: The symptoms you described (such as chest pain, difficulty breathing, severe bleeding, or loss of consciousness) require **immediate emergency medical care**.\n\nPlease call **108** (or your local emergency number) or go to the **SmartCare Emergency Department (Ground Floor, North Entrance)** immediately. Do not wait for a scheduled appointment.",
+        "🚨 **EMERGENCY WARNING**: The symptoms you described require **immediate emergency medical care**.\n\nPlease call **112** (India Emergency) or go to the **SmartCare Emergency Department (Ground Floor, North Entrance)** immediately. Do not wait for a scheduled appointment.",
       sources: [],
       followUps: ["Where is the Emergency Department?"],
       isEmergency: true,
@@ -102,6 +108,7 @@ export async function generateAssistantReply(
 
   const dateInfo = getFormattedDateInfo(timezone);
   const retrievedDocs = retrieveMedicalKnowledge(message);
+  const deptRec = recommendDepartment(message);
   const hospitalCtx = await getLiveHospitalContext();
 
   const doctorsText = hospitalCtx
@@ -137,11 +144,13 @@ ${doctorsText}
 Retrieved Medical Evidence (RAG):
 ${ragContext}
 
+Recommended Department Hint: ${deptRec.primaryDepartment} (${deptRec.reason})
+
 Strict Rules:
 1. Ground medical answers in the Retrieved Medical Evidence above. Never invent dosages, statistics, or doctor names.
-2. Never claim to provide a confirmed diagnosis or prescribe medication.
-3. Resolve conversational references ("it", "that", "those symptoms") using conversation history.
-4. Keep simple questions concise; use structured sections for disease/precaution questions.
+2. Never claim to provide a confirmed diagnosis or prescribe prescription medications/dosages.
+3. Resolve conversational references ("it", "that", "those symptoms") using conversation history and never repeat questions already answered.
+4. When a patient describes symptoms, ask relevant follow-up questions (duration, severity, associated symptoms) if missing, and structure your analysis clearly with: Symptoms Identified, Possible Explanations, Recommended Specialist, Urgency Level, and Suggested Next Steps.
 5. Respond in language code: ${language} (en=English, kn=Kannada, ml=Malayalam).`;
 
   let replyText = "";

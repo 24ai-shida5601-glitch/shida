@@ -21,7 +21,7 @@ export async function GET() {
 
     if (!patient) {
       return NextResponse.json({
-        allergies: "None recorded",
+        allergies: "",
         chronicConditions: "None recorded",
         histories: [],
         records: [],
@@ -31,7 +31,7 @@ export async function GET() {
 
     return NextResponse.json({
       patientName: session.name,
-      allergies: patient.allergies || "None recorded",
+      allergies: patient.allergies || "",
       chronicConditions: patient.chronicConditions || "None recorded",
       histories: patient.medicalHistories.map((h) => ({
         id: h.id,

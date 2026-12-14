@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { generateAIResponse } from "@/lib/ai";
-import { retrieveMedicalKnowledge } from "@/lib/medical-rag";
+import { detectEmergencyRedFlags, recommendDepartment, retrieveMedicalKnowledge } from "@/lib/medical-rag";
 import { prisma } from "@/lib/prisma";
 import { getDynamicSlotsForDoctor } from "@/services/appointment.service";
 
@@ -42,32 +42,23 @@ export async function POST(req: NextRequest) {
     const { symptoms, duration, severity, ageGroup, additionalInfo, followUpAnswers } = parsed.data;
     const combined = `${symptoms} ${additionalInfo || ""} ${followUpAnswers || ""}`;
 
-    if (hasEmergencyRedFlags(combined)) {
+    const emergencyCheck = detectEmergencyRedFlags(combined);
+    if (emergencyCheck.isEmergency) {
       return NextResponse.json({
         urgency: "EMERGENCY",
         suggestedDepartment: "Emergency Department",
+        matchedEmergencyFlags: emergencyCheck.matchedFlags,
         summary:
-          "Your symptoms include potential emergency warning signs (such as chest pain, difficulty breathing, neurological symptoms, or severe bleeding). Do not wait for a routine appointment.",
+          `Potential emergency warning signs detected (${emergencyCheck.matchedFlags.join(", ")}). Do not wait for a routine appointment.`,
         followUpQuestions: [],
-        warningSigns: "Call 108 or visit the nearest Emergency Department immediately.",
+        warningSigns: "Call 112 (India Emergency) or visit the nearest Emergency Department immediately.",
         nextSteps: "Seek immediate in-person emergency medical evaluation.",
         disclaimer: "Preliminary AI triage guidance only — not a clinical diagnosis.",
       });
     }
 
-    const lower = combined.toLowerCase();
-    let suggestedDepartment = "General Medicine";
-    if (lower.includes("skin") || lower.includes("rash") || lower.includes("acne") || lower.includes("itch")) {
-      suggestedDepartment = "Dermatology";
-    } else if (lower.includes("heart") || lower.includes("palpitation") || lower.includes("bp")) {
-      suggestedDepartment = "Cardiology";
-    } else if (lower.includes("migraine") || lower.includes("dizzy") || lower.includes("nerve")) {
-      suggestedDepartment = "Neurology";
-    } else if (lower.includes("bone") || lower.includes("joint") || lower.includes("fracture")) {
-      suggestedDepartment = "Orthopedics";
-    } else if (lower.includes("child") || lower.includes("baby")) {
-      suggestedDepartment = "Pediatrics";
-    }
+    const deptRec = recommendDepartment(combined, ageGroup);
+    const suggestedDepartment = deptRec.primaryDepartment;
 
     const urgency: "ROUTINE" | "SOON" | "URGENT" =
       severity === "Severe" || duration === "More than one month"
@@ -119,6 +110,7 @@ Follow-up Answers: ${followUpAnswers || "None yet"}`;
 
     const ai = await generateAIResponse(systemPrompt, userPrompt);
 
+    const lower = combined.toLowerCase();
     const interactiveQuestions = followUpAnswers
       ? []
       : lower.includes("cough")

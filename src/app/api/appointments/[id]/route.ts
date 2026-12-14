@@ -47,34 +47,44 @@ export async function PATCH(
 
     // Reschedule to an earlier/new slot
     if (appointmentDate && timeSlot) {
+      if (existing.status === "CANCELLED" || existing.status === "COMPLETED") {
+        return NextResponse.json(
+          { error: "Cancelled or completed appointments cannot be rescheduled." },
+          { status: 400 }
+        );
+      }
+
       const dateObj = new Date(`${appointmentDate}T00:00:00.000Z`);
       const todayStr = new Date().toISOString().split("T")[0];
       if (appointmentDate < todayStr) {
         return NextResponse.json({ error: "Cannot reschedule to a past date." }, { status: 400 });
       }
 
-      const conflict = await prisma.appointment.findFirst({
-        where: {
-          doctorId: existing.doctorId,
-          appointmentDate: dateObj,
-          timeSlot,
-          status: { notIn: ["CANCELLED", "NO_SHOW"] },
-          id: { not: id },
-        },
+      const updated = await prisma.$transaction(async (tx) => {
+        const conflict = await tx.appointment.findFirst({
+          where: {
+            doctorId: existing.doctorId,
+            appointmentDate: dateObj,
+            timeSlot,
+            status: { notIn: ["CANCELLED", "NO_SHOW"] },
+            id: { not: id },
+          },
+        });
+
+        if (conflict) {
+          throw new Error("SLOT_CONFLICT");
+        }
+
+        return tx.appointment.update({
+          where: { id },
+          data: {
+            appointmentDate: dateObj,
+            timeSlot,
+            status: "CONFIRMED",
+          },
+        });
       });
 
-      if (conflict) {
-        return NextResponse.json({ error: "Selected slot is no longer available." }, { status: 409 });
-      }
-
-      const updated = await prisma.appointment.update({
-        where: { id },
-        data: {
-          appointmentDate: dateObj,
-          timeSlot,
-          status: "CONFIRMED",
-        },
-      });
       return NextResponse.json({ appointment: updated });
     }
 
@@ -112,6 +122,9 @@ export async function PATCH(
 
     return NextResponse.json({ appointment: updated });
   } catch (err) {
+    if (err instanceof Error && err.message === "SLOT_CONFLICT") {
+      return NextResponse.json({ error: "Selected slot is no longer available." }, { status: 409 });
+    }
     console.error("Update appointment error:", err);
     return NextResponse.json({ error: "Failed to update appointment." }, { status: 500 });
   }
