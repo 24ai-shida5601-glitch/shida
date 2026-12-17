@@ -5,7 +5,19 @@ import Link from "next/link";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { patientNav } from "@/components/layout/role-nav";
 import { MarkdownMessage } from "@/components/ai/MarkdownMessage";
-import { Activity, AlertTriangle, Loader2, ExternalLink } from "lucide-react";
+import { Activity, AlertTriangle, Loader2, ExternalLink, Search, X } from "lucide-react";
+
+const SYMPTOM_LIBRARY: Record<string, string[]> = {
+  GENERAL: ["Fever", "Fatigue", "Weakness", "Chills", "Sweating", "Loss of appetite", "Weight changes"],
+  DIGESTIVE: ["Vomiting", "Nausea", "Diarrhoea", "Constipation", "Stomach pain", "Bloating", "Heartburn", "Abdominal cramps"],
+  RESPIRATORY: ["Cough", "Dry cough", "Sore throat", "Runny nose", "Sneezing", "Wheezing", "Breathing difficulty", "Chest discomfort"],
+  NEUROLOGICAL: ["Headache", "Migraine symptoms", "Dizziness", "Vertigo", "Numbness", "Tingling", "Blurred vision", "Sensitivity to light"],
+  MUSCULOSKELETAL: ["Joint pain", "Muscle pain", "Back pain", "Neck pain", "Stiffness", "Swelling", "Cramps"],
+  SKIN: ["Rashes", "Itching", "Redness", "Dryness", "Blisters", "Skin irritation"],
+  URINARY: ["Burning urination", "Frequent urination", "Urgency", "Lower abdominal discomfort", "Blood in urine"],
+  "EYE AND EAR": ["Eye redness", "Eye pain", "Earache", "Ringing ears", "Hearing changes"],
+  ALLERGY: ["Watery eyes", "Hives", "Facial swelling"],
+};
 
 interface InteractiveQuestion {
   id: string;
@@ -57,6 +69,11 @@ const SYMPTOM_CHIPS = [
 
 export default function SymptomTriagePage() {
   const [symptoms, setSymptoms] = useState("");
+  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
+  const [symptomSearch, setSymptomSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<string>("GENERAL");
+  const [pregnancyOption, setPregnancyOption] = useState<string>("");
+  const [keepingFluids, setKeepingFluids] = useState<string>("");
   const [duration, setDuration] = useState("1–2 days");
   const [severity, setSeverity] = useState<"Mild" | "Moderate" | "Severe">("Mild");
   const [ageGroup, setAgeGroup] = useState("Adult (18–60)");

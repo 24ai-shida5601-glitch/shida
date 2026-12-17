@@ -369,6 +369,22 @@ export function recommendDepartment(
     };
   }
 
+  if (/\b(pregnancy|pregnant)\b/.test(q) || /pregnancy.*:\s*(yes|not sure)/i.test(q)) {
+    return {
+      primaryDepartment: "Gynecology",
+      secondaryDepartments: ["General Medicine", "Gastroenterology"],
+      reason: "Obstetrics & Gynaecology is suggested for pregnancy-related assessment alongside General Medicine.",
+    };
+  }
+
+  if (/\bvomit(ing)?\b/.test(q) && !/\b(diarrh(o)?ea|acidity|reflux|ulcer|liver|gallbladder)\b/.test(q)) {
+    return {
+      primaryDepartment: "General Medicine",
+      secondaryDepartments: ["Gastroenterology"],
+      reason: "General Medicine is recommended for initial assessment of vomiting and hydration.",
+    };
+  }
+
   const rules: { dept: string; secondary: string[]; keywords: string[]; reason: string }[] = [
     { dept: "Cardiology", secondary: ["General Medicine"], keywords: ["heart", "palpitation", "bp", "blood pressure", "angina", "chest discomfort"], reason: "Cardiac or blood pressure symptoms should be evaluated by Cardiology." },
     { dept: "Neurology", secondary: ["General Medicine"], keywords: ["migraine", "headache", "dizzy", "dizziness", "nerve", "numbness", "epilepsy", "tremor"], reason: "Headache, dizziness, or nerve symptoms align with Neurology." },

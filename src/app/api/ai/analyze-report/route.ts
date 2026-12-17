@@ -38,7 +38,19 @@ export async function POST(req: NextRequest) {
     if (!file) {
       return NextResponse.json({ error: "Please select a medical report file." }, { status: 400 });
     }
-    if (!ALLOWED_TYPES.has(file.type)) {
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    const resolvedMime =
+      ALLOWED_TYPES.has(file.type)
+        ? file.type
+        : ext === "pdf"
+        ? "application/pdf"
+        : ext === "png"
+        ? "image/png"
+        : ext === "jpg" || ext === "jpeg"
+        ? "image/jpeg"
+        : "";
+
+    if (!resolvedMime) {
       return NextResponse.json({ error: "Unsupported file type. Upload PDF, JPG, JPEG, or PNG." }, { status: 400 });
     }
     if (file.size > 10 * 1024 * 1024) {
@@ -70,13 +82,14 @@ Return ONLY valid JSON (no markdown fences) with this exact structure:
 STRICT RULES: Never invent missing values, reference ranges, or diagnoses. Leave arrays empty if not present in the document.`;
 
     const result = await model.generateContent([
-      { inlineData: { data: base64, mimeType: file.type } },
+      { inlineData: { data: base64, mimeType: resolvedMime } },
       { text: prompt },
     ]);
 
     const raw = result.response.text().trim();
-    const jsonText = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/, "").trim();
-    const analysis = JSON.parse(jsonText);
+    const cleaned = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/, "").trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    const analysis = JSON.parse(match ? match[0] : cleaned);
 
     return NextResponse.json({
       fileName: file.name,

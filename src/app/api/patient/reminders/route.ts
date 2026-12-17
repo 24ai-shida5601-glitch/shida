@@ -179,6 +179,20 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    if (action === "MISSED" || action === "SKIPPED") {
+      const tag = action === "MISSED" ? "(Missed)" : `(Skipped${body.reason ? `: ${body.reason}` : ""})`;
+      const baseTiming = existing.timing.split(" (")[0];
+      const updated = await prisma.medicationReminder.update({
+        where: { id },
+        data: {
+          isCompleted: false,
+          takenAt: null,
+          timing: `${baseTiming} ${tag}`,
+        },
+      });
+      return NextResponse.json({ reminder: updated });
+    }
+
     if (action === "SNOOZE") {
       const mins = Number(snoozeMins) || 10;
       const updated = await prisma.medicationReminder.update({

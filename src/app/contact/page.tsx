@@ -22,7 +22,7 @@ export default function ContactPage() {
           <div className="rounded-2xl border border-teal-100 bg-white p-6 shadow-sm space-y-4">
             <h2 className="text-lg font-bold text-[#18313D]">SmartCare Multispecialty Hospital</h2>
             <p className="flex items-center gap-2 text-sm text-slate-600"><MapPin className="h-4 w-4 text-[#087F8C]" /> 100 Health Avenue, Indiranagar, Bengaluru 560038</p>
-            <p className="flex items-center gap-2 text-sm text-slate-600"><Phone className="h-4 w-4 text-[#087F8C]" /> +91 80 4123 9000 (Emergency: 108)</p>
+            <p className="flex items-center gap-2 text-sm text-slate-600"><Phone className="h-4 w-4 text-[#087F8C]" /> +91 80 4123 9000 (Emergency: 112)</p>
             <p className="flex items-center gap-2 text-sm text-slate-600"><Mail className="h-4 w-4 text-[#087F8C]" /> care@smartcare.health</p>
             <p className="flex items-center gap-2 text-sm text-slate-600"><Clock className="h-4 w-4 text-[#087F8C]" /> OPD Hours: Mon – Sat, 8:00 AM – 8:00 PM</p>
           </div>

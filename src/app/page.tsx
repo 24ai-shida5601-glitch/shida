@@ -116,7 +116,7 @@ export default function HomePage() {
     {
       title: "Waitlist Auto-Match",
       desc: "Automatically find earlier available appointment slots when cancellations occur.",
-      href: "/patient/appointments",
+      href: "/patient/my-appointments",
       icon: RefreshCw,
     },
     {

@@ -113,6 +113,12 @@ Follow-up Answers: ${followUpAnswers || "None yet"}`;
     const lower = combined.toLowerCase();
     const interactiveQuestions = followUpAnswers
       ? []
+      : lower.includes("vomit") || lower.includes("nausea")
+      ? [
+          { id: "q1", question: "Could pregnancy be a possibility? (Optional & private)", options: ["Yes", "No", "Not sure", "Prefer not to answer", "Not applicable"] },
+          { id: "q2", question: "Can you keep fluids down?", options: ["Yes", "With difficulty", "No"] },
+          { id: "q3", question: "Do you also have fever, diarrhoea, or abdominal pain?", options: ["No", "Diarrhoea", "Abdominal pain", "Fever"] },
+        ]
       : lower.includes("cough")
       ? [
           { id: "q1", question: "Do you also have a fever?", options: ["Yes", "No", "Not sure"] },
@@ -144,7 +150,7 @@ Follow-up Answers: ${followUpAnswers || "None yet"}`;
       interactiveQuestions,
       followUpQuestions: interactiveQuestions.map((q) => q.question),
       warningSigns:
-        "Seek immediate emergency care (call 108) if you develop difficulty breathing, chest pain, confusion, stiff neck, or persistent vomiting.",
+        "Seek immediate emergency care (India Nationwide Emergency Number: 112) if you develop difficulty breathing, chest pain, confusion, stiff neck, or persistent vomiting.",
       nextSteps: `Consider booking a ${urgency.toLowerCase()} evaluation with ${suggestedDepartment}.`,
       disclaimer: "Preliminary AI triage guidance only — not a clinical diagnosis.",
       source: ai.source,
