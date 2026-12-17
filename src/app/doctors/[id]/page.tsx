@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Navbar } from "@/components/layout/Navbar";
@@ -21,7 +21,7 @@ interface DoctorDetail {
   bio?: string | null;
 }
 
-export default function DoctorProfilePage() {
+function DoctorProfileContent() {
   const params = useParams<{ id: string }>();
   const [doctor, setDoctor] = useState<DoctorDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -133,5 +133,13 @@ export default function DoctorProfilePage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function DoctorProfilePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F7FAF9]" />}>
+      <DoctorProfileContent />
+    </Suspense>
   );
 }
